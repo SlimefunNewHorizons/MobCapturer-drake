@@ -1,29 +1,29 @@
-name: Java CI
+# Verificacion y seguridad (llama a los workflows reutilizables de la org). No edites la logica aqui:
+# se cambia UNA vez en https://github.com/SlimefunNewHorizons/.github y se propaga a todos los repos.
+name: CI
 
 on:
   push:
-    branches:
-      - master
+    branches: [main, port-26x, 26.x]
+    paths: ['src/**', 'pom.xml', 'build.gradle*', 'gradle/**', '.github/workflows/ci.yml']
   pull_request:
-    branches:
-      - master
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1'   # CodeQL y gitleaks semanales
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-    if: startsWith(github.event.head_commit.message, '[CI skip]') == false
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          java-version: 21
-          distribution: temurin
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Build with Gradle
-        run: ./gradlew clean shadowJar
+  verificar:
+    uses: SlimefunNewHorizons/.github/.github/workflows/verificar.yml@main
+  seguridad:
+    permissions:
+      contents: read
+      security-events: write
+      pull-requests: write
+    uses: SlimefunNewHorizons/.github/.github/workflows/seguridad.yml@main
